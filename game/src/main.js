@@ -3,7 +3,7 @@
 // scene only fast-forwards the race to a photogenic moment before first paint.
 import { ITEMS, makeRace, stepRace } from './karts.js';
 import { VIEW_H, VIEW_W, drawRace } from './render.js';
-import { LAP_SAMPLES, pointAt } from './track.js';
+import { pointAt } from './track.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -118,18 +118,12 @@ function stage(shot) {
     race.message = 'FINAL LAP!'; race.messageT = 3;
   } else if (shot === 'end') {
     race.phase = 'race'; race.countdown = 0;
-    // Drive the whole race; if the player has not finished, place the field by progress.
-    for (let t = 0; t < 420 && !race.karts[0].finished; t += 1 / 60) stepRace(race, autopilot(), 1 / 60);
-    if (!race.karts[0].finished) {
-      race.karts.forEach((k, i) => {
-        k.progress = LAP_SAMPLES * 3 - i * 40;
-        k.finished = i + 1;
-        k.finishTime = 148 + i * 3.7;
-        const p = pointAt(-i * 7, i % 2 ? 46 : -46);
-        k.x = p.x; k.y = p.y; k.angle = p.angle; k.lap = 3;
-      });
+    // Drive the whole race until every kart really finishes (no staged places).
+    for (let t = 0; t < 900 && race.phase !== 'done'; t += 1 / 60) {
+      const inp = autopilot();
+      if (race.karts[0].item) inp.item = true;
+      stepRace(race, inp, 1 / 60);
     }
-    race.phase = 'done';
     race.showResults = true;
     race.message = ''; race.messageT = 0;
   }
